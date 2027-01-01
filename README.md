@@ -1,60 +1,61 @@
-# map_reducer.py
+# map-reducer-python
 
-This script implements a basic map-reduce functionality.
-The main purpose of this script is to demonstrate how the map-reduce paradigm can be implemented in Python.
-The script takes a list of input data and applies a map function to each element of the list. The map function transforms each element into a key-value pair.
-After the map phase, the script performs a reduce operation on the key-value pairs. The reduce function aggregates the values associated with each key.
-The input data and the map and reduce functions are defined in the script.
+Word count implemented with the three MapReduce phases written out explicitly: mapper, partitioner, reducer. No framework, just Python, so each phase is visible.
 
-Usage:
-    python map_reducer.py
+Built for the MapReduce Modelling course assignment (June 2024) with Debora de Oliveira Lima, Leonardo J F de Abreu Junior and Bruno Leonardo Santos Menezes. The input is Nietzsche's Beyond Good and Evil, 65,692 words.
 
-# Study application
+![MapReduce flow](assets/mapreduce-flow.svg)
 
-The map-reduce paradigm is a powerful tool for processing large datasets in a distributed environment. It allows for parallel processing of data by dividing the data into smaller chunks, processing each chunk independently, and then combining the results. In this case, we are reading the data from a list and processing it in a single-threaded environment. However, the same principles can be applied to distributed systems to process data in parallel. Below, there is an abstration of the map-reduce paradigm in Python. Our application is a simple example of how the map-reduce paradigm can be implemented in Python. The script defines a list of input data and two functions: a map function and a reduce function. The map function takes an element of the input data and transforms it into a key-value pair. The reduce function takes a key and a list of values associated with that key and aggregates the values. The script then applies the map function to each element of the input data, collects the key-value pairs, and applies the reduce function to aggregate the values for each key. Finally, the script prints the results of the reduce operation. This example demonstrates the basic principles of the map-reduce paradigm and how it can be implemented in Python.
+## How it works
 
-# Define the input data
-data = [1, 2, 3, 4, 5]
+- Mapper turns text into (word, 1) pairs.
+- Partitioner groups pairs by word: (word, [1, 1, ...]).
+- Reducer sums each list: (word, total).
 
-# Define the map function
-def map_function(element):
-    """
-    Maps an element to a key-value pair.
+Top words in the book:
 
-    Args:
-        element: The input element.
+```
+the: 3657
+of: 2811
+and: 2542
+to: 1870
+a: 1262
+```
 
-    Returns:
-        A tuple containing the key-value pair.
-    """
-    return element, element * 2
+## Structure
 
-# Define the reduce function
-def reduce_function(key, values):
-    """
-    Reduces the values associated with a key.
+```
+src/mapreduce_wordcount/
+    wordcount.py   mapper, partitioner, reducer, top_words
+    cli.py         command line entry point
+data/
+    beyond-good-and-evil.txt
+tests/
+    test_wordcount.py
+assets/
+    mapreduce-flow.svg
+```
 
-    Args:
-        key: The key.
-        values: A list of values associated with the key.
+## Design choices
 
-    Returns:
-        The reduced value.
-    """
-    return sum(values)
+- Pure functions per phase, each testable alone. That is the point of the exercise: in Spark or Hadoop these run on different machines, here they are three functions with the same contracts.
+- The partitioner uses a defaultdict instead of manual key checks. Same output, less noise.
+- Counting is case sensitive and keeps punctuation attached to words, matching the original assignment. Normalizing would change the counts and hide what the phases do.
 
-# Perform the map phase
-mapped_data = [map_function(element) for element in data]
+## Environment setup
 
-# Perform the reduce phase
-reduced_data = {}
-for key, value in mapped_data:
-    if key in reduced_data:
-        reduced_data[key].append(value)
-    else:
-        reduced_data[key] = [value]
+Only Python 3.10+ needed, no runtime dependencies.
 
-# Print the result
-for key, values in reduced_data.items():
-    print(f"{key}: {reduce_function(key, values)}")
+```bash
+python3 --version
+make install
+make test
+make run
+```
 
+Or directly:
+
+```bash
+python -m mapreduce_wordcount.cli data/beyond-good-and-evil.txt --top 20
+python -m mapreduce_wordcount.cli your-file.txt --output counts.txt
+```
